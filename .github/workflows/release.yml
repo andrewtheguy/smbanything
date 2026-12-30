@@ -2,6 +2,14 @@ name: Release (Manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: "Runner for the macOS build: the self-hosted macvm runner, or GitHub's macos-latest when it is down or for a run from a branch other than main"
+        type: choice
+        options:
+          - macvm
+          - macos-latest
+        default: macvm
 
 permissions:
   contents: write
@@ -69,7 +77,9 @@ jobs:
             label: linux-x86_64
           - runner: ubuntu-24.04-arm
             label: linux-arm64
-          - runner: macos-latest
+          # The organization's macvm runner group takes only this file as it is
+          # on main: a prerelease from another branch picks macos-latest.
+          - runner: ${{ inputs.mac_runner }}
             label: macos-arm64
           # An MSI carrying smbanything.exe with the Wintun driver beside it.
           - runner: windows-latest
@@ -80,6 +90,14 @@ jobs:
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        if: runner.environment == 'github-hosted'
+
+      - name: Restore the cargo target dir (self-hosted runner, restic)
+        # GitHub's cache is unreliable on a self-hosted runner, and GitHub's
+        # runners cannot reach the LAN restic repository: devtools'
+        # claude/github-runners.md, "Build cache".
+        if: runner.environment == 'self-hosted'
+        run: gha-cargo-cache restore release-${{ matrix.label }}
 
       - name: Install RPM packaging tools
         if: runner.os == 'Linux'
@@ -114,6 +132,10 @@ jobs:
           name: smbanything-${{ matrix.label }}
           path: dist/*
           if-no-files-found: error
+
+      - name: Save the cargo target dir (self-hosted runner, restic)
+        if: success() && runner.environment == 'self-hosted'
+        run: gha-cargo-cache save release-${{ matrix.label }}
 
   create-release:
     needs: [setup, build]
