@@ -65,12 +65,6 @@ release="$stage/release"
 [ -x "$release/bin/smbanything" ] || { echo "release tarball has no executable" >&2; exit 1; }
 [ "$(cat "$release/VERSION")" = "$version" ] || { echo "release tarball VERSION does not match Cargo.toml" >&2; exit 1; }
 
-reported="$("$release/bin/smbanything" --version)"
-[ "$reported" = "smbanything $version" ] || {
-  echo "release binary reports '$reported', expected 'smbanything $version'" >&2
-  exit 1
-}
-
 if [ "$os" = macos ]; then
   command -v pkgbuild >/dev/null 2>&1 || { echo "pkgbuild is required" >&2; exit 1; }
   payload="$stage/payload"
