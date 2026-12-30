@@ -69,7 +69,9 @@ if [ "$os" = macos ]; then
   command -v pkgbuild >/dev/null 2>&1 || { echo "pkgbuild is required" >&2; exit 1; }
   payload="$stage/payload"
   mkdir -p "$payload/usr/local/bin"
-  cp "$release/bin/smbanything" "$payload/usr/local/bin/smbanything"
+  # -X: without the extended attributes a self-hosted Mac may stamp on it, which
+  # pkgbuild would archive as a `._smbanything` beside it.
+  cp -X "$release/bin/smbanything" "$payload/usr/local/bin/smbanything"
   output="dist/smbanything-macos-${asset_arch}.pkg"
   pkgbuild \
     --root "$payload" \
@@ -79,6 +81,10 @@ if [ "$os" = macos ]; then
     "$output"
 
   pkgutil --payload-files "$output" > "$stage/pkg-contents"
+  if grep -E '(^|/)\._' "$stage/pkg-contents" >&2; then
+    echo "the payload's files carry extended attributes" >&2
+    exit 1
+  fi
   grep -qx './usr/local/bin/smbanything' "$stage/pkg-contents"
   echo ">> wrote $output"
   exit 0
