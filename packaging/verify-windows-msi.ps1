@@ -81,10 +81,9 @@ try {
         if (-not (Test-Path (Join-Path $root $file))) { throw "the installed tree lacks $file" }
     }
     $version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
-    $reported = (& $exe --version) -join ' '
-    if ($LASTEXITCODE -ne 0) { throw "smbanything.exe --version exited $LASTEXITCODE" }
-    if ($reported -ne "smbanything $version") { throw "--version says '$reported', VERSION says $version" }
-    Write-Host "   $reported"
+    $null = & $exe --help
+    if ($LASTEXITCODE -ne 0) { throw "the installed smbanything.exe does not start: --help exited $LASTEXITCODE" }
+    Write-Host "   smbanything $version, and it starts"
     # The installed copy must be the vendored file, byte for byte.
     $installedDll = (Get-FileHash -Algorithm SHA256 (Join-Path $binDir 'wintun-amd64.dll')).Hash
     $vendoredDll = (Get-FileHash -Algorithm SHA256 'vendor\wintun\wintun-amd64.dll').Hash

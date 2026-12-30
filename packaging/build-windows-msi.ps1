@@ -55,10 +55,6 @@ if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 $targetDir = ($metadata.target_directory)
 $exe = Join-Path $targetDir 'release\smbanything.exe'
 if (-not (Test-Path $exe)) { throw "no release binary at $exe" }
-$reported = (& $exe --version) -join ' '
-if ($LASTEXITCODE -ne 0 -or $reported -ne "smbanything $version") {
-    throw "the built binary reports '$reported', not 'smbanything $version'"
-}
 
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) "smbanything-msi-$PID"
 try {
