@@ -91,7 +91,9 @@ try {
     $folder = $null
     foreach ($attempt in 1..200) {
         if (Test-Path $stdout) {
-            $serverText = Get-Content -Raw $stdout
+            # Joined: of a file that grows as it is read, -Raw can return several
+            # strings, and -match then filters them and sets no $Matches.
+            $serverText = (Get-Content -Raw $stdout) -join ''
             if ($serverText -match '(?m)^Server:\s+listening on \S+:(\d+)\s') { $port = [int] $Matches[1] }
             if ($serverText -match '(?m)^Folder:\s+([0-9a-f]{8})\b') { $folder = $Matches[1] }
         }
